@@ -1,4 +1,4 @@
-name: ZIP to Android APK
+name: AI Studio ZIP to APK
 
 on:
   workflow_dispatch:
@@ -18,22 +18,26 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Extract zip inside runner
+      - name: Extract zip (and nested zip if any)
         run: |
           mkdir -p extracted
-          unzip -q "sapo-launcher"*.zip -d extracted || unzip -q *.zip -d extracted
-          ls -la extracted
+          unzip -q *.zip -d extracted
+          NESTED=$(find extracted -name "*.zip" | head -n 1)
+          if [ -n "$NESTED" ]; then
+            mkdir -p extracted_inner
+            unzip -q "$NESTED" -d extracted_inner
+            WORKDIR="extracted_inner"
+          else
+            WORKDIR="extracted"
+          fi
+          PKG_DIR=$(find "$WORKDIR" -maxdepth 3 -name "package.json" -not -path "*/node_modules/*" -printf '%h\n' | head -n 1)
+          echo "APP_DIR=${PKG_DIR:-$WORKDIR}" >> "$GITHUB_ENV"
 
       - name: Build web and Capacitor APK
         run: |
-          WORKDIR="extracted"
-          if [ ! -f "$WORKDIR/package.json" ]; then
-            SUBDIR=$(find extracted -maxdepth 2 -name "package.json" -printf '%h\n' | head -n 1)
-            [ -n "$SUBDIR" ] && WORKDIR="$SUBDIR"
-          fi
-          cd "$WORKDIR"
+          cd "$APP_DIR"
           npm install
-          npm run build
+          npx vite build --base=./ || npm run build
           WEB_DIR="dist"
           [ -d "build" ] && [ ! -d "dist" ] && WEB_DIR="build"
           npm install @capacitor/core @capacitor/cli @capacitor/android
