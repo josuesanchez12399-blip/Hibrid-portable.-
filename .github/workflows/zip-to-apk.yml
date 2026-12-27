@@ -36,11 +36,11 @@ jobs:
       - name: Build web and Capacitor APK
         run: |
           cd "$APP_DIR"
-          npm install
+          npm install --legacy-peer-deps
           npx vite build --base=./ || npm run build
           WEB_DIR="dist"
           [ -d "build" ] && [ ! -d "dist" ] && WEB_DIR="build"
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Sapo Launcher" "com.josuesanchez.sapolauncher" --web-dir "$WEB_DIR"
           npx cap add android
           npx cap sync android
