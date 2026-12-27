@@ -1,0 +1,49 @@
+name: ZIP to Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extract zip inside runner
+        run: |
+          mkdir -p extracted
+          unzip -q "sapo-launcher"*.zip -d extracted || unzip -q *.zip -d extracted
+          ls -la extracted
+
+      - name: Build web and Capacitor APK
+        run: |
+          WORKDIR="extracted"
+          if [ ! -f "$WORKDIR/package.json" ]; then
+            SUBDIR=$(find extracted -maxdepth 2 -name "package.json" -printf '%h\n' | head -n 1)
+            [ -n "$SUBDIR" ] && WORKDIR="$SUBDIR"
+          fi
+          cd "$WORKDIR"
+          npm install
+          npm run build
+          WEB_DIR="dist"
+          [ -d "build" ] && [ ! -d "dist" ] && WEB_DIR="build"
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Sapo Launcher" "com.josuesanchez.sapolauncher" --web-dir "$WEB_DIR"
+          npx cap add android
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hibrid-portable-apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
