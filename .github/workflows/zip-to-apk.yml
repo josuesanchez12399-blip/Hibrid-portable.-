@@ -40,8 +40,17 @@ jobs:
           npx vite build --base=./ || npm run build
           WEB_DIR="dist"
           [ -d "build" ] && [ ! -d "dist" ] && WEB_DIR="build"
+
+          rm -f capacitor.config.ts capacitor.config.mts capacitor.config.cts capacitor.config.js
+          cat <<EOF > capacitor.config.json
+          {
+            "appId": "com.josuesanchez.sapolauncher",
+            "appName": "Sapo Launcher",
+            "webDir": "$WEB_DIR"
+          }
+          EOF
+
           npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Sapo Launcher" "com.josuesanchez.sapolauncher" --web-dir "$WEB_DIR"
           npx cap add android
           npx cap sync android
           cd android
